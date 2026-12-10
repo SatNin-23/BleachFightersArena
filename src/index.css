@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg: #040712;
+  --panel: #0a1b5c;
+  --line: #3d63d6;
+  --text: #f0f4ff;
+  --muted: #9eb4eb;
+  --gold: #ffe135;
+  --crimson: #e62212;
+  --reiatsu: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  background: var(--bg);
+  color: var(--text);
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "Silkscreen", "Press Start 2P", "JetBrains Mono", monospace;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#stage {
+  background: radial-gradient(ellipse at center, #141926 0%, #090b12 58%, #030408 100%);
+  place-items: center;
+  display: grid;
+  position: fixed;
+  inset: 0;
+}
+
+/* Authentic 1991 Capcom Arcade Cabinet Recessed CRT Monitor Bezel */
+.crt-cabinet-frame {
+  position: relative;
+  border-radius: 18px;
+  background: #05060a;
+  box-shadow:
+    inset 0 0 0 2px #262c3d,
+    inset 0 0 28px rgba(0, 0, 0, 0.95),
+    0 0 0 6px #12151f,
+    0 0 0 8px #2a3248,
+    0 24px 72px rgba(0, 0, 0, 0.92),
+    0 0 64px rgba(32, 82, 214, 0.24);
+  overflow: hidden;
+}
+
+#screen {
+  display: block;
+  outline: none;
+}
+
+.crt-pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: contrast(1.08) saturate(1.18);
+}
+
+/* Authentic CRT Scanlines & Curved Tube Glass over the entire cabinet (tuned so SF2 pixel text stays crisp and bright!) */
+.crt-dom-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.14) 2px,
+      rgba(0, 0, 0, 0.14) 3px
+    ),
+    radial-gradient(
+      ellipse at center,
+      rgba(0, 0, 0, 0) 64%,
+      rgba(0, 0, 0, 0.38) 100%
+    );
+  box-shadow:
+    inset 0 0 36px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+}
+
+.pixel-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.sf2-arcade-font {
+  font-family: "Press Start 2P", "Silkscreen", monospace;
+}
+
+.sf2-panel {
+  background: linear-gradient(180deg, rgba(13, 36, 118, 0.96) 0%, rgba(5, 13, 48, 0.98) 100%);
+  border: 2px solid #ffffff;
+  box-shadow:
+    inset 0 0 0 2px #ffe135,
+    0 18px 48px rgba(0, 0, 0, 0.85);
+}
+
+.sf2-title-text {
+  font-family: "Press Start 2P", "Silkscreen", monospace;
+  background: linear-gradient(180deg, #fffce0 0%, #ffe135 48%, #e62212 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(2px 2px 0 #050814);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

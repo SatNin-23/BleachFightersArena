@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net — default deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === HARDENED GLOBAL PRIMITIVES ===
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // === VALIDATION BLUEPRINTS ===
+    function isValidFighterProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'handle', 'favoriteFighterId', 'wins', 'losses',
+          'matchesPlayed', 'rating', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'handle', 'favoriteFighterId', 'wins', 'losses',
+          'matchesPlayed', 'rating', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.handle is string
+        && data.handle.size() >= 2
+        && data.handle.size() <= 24
+        && data.handle.matches('^[a-zA-Z0-9_\\- ]+$')
+        && data.favoriteFighterId is string
+        && data.favoriteFighterId.size() >= 2
+        && data.favoriteFighterId.size() <= 32
+        && data.favoriteFighterId.matches('^[a-z0-9_]+$')
+        && data.wins is int && data.wins >= 0 && data.wins <= 1000000
+        && data.losses is int && data.losses >= 0 && data.losses <= 1000000
+        && data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 2000000
+        && data.matchesPlayed == data.wins + data.losses
+        && data.rating is int && data.rating >= 100 && data.rating <= 5000
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.email == request.auth.token.email
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.keys().hasAll([
+          'uid', 'playerHandle', 'opponentHandle', 'playerFighterId',
+          'opponentFighterId', 'stageId', 'outcome', 'roundsFor',
+          'roundsAgainst', 'roomCode', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerHandle', 'opponentHandle', 'playerFighterId',
+          'opponentFighterId', 'stageId', 'outcome', 'roundsFor',
+          'roundsAgainst', 'roomCode', 'createdAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.playerHandle is string
+        && data.playerHandle.size() >= 2
+        && data.playerHandle.size() <= 24
+        && data.playerHandle.matches('^[a-zA-Z0-9_\\- ]+$')
+        && data.opponentHandle is string
+        && data.opponentHandle.size() >= 2
+        && data.opponentHandle.size() <= 24
+        && data.opponentHandle.matches('^[a-zA-Z0-9_\\- ]+$')
+        && data.playerFighterId is string
+        && data.playerFighterId.size() >= 2
+        && data.playerFighterId.size() <= 32
+        && data.playerFighterId.matches('^[a-z0-9_]+$')
+        && data.opponentFighterId is string
+        && data.opponentFighterId.size() >= 2
+        && data.opponentFighterId.size() <= 32
+        && data.opponentFighterId.matches('^[a-z0-9_]+$')
+        && data.stageId is string
+        && data.stageId.size() >= 2
+        && data.stageId.size() <= 32
+        && data.stageId.matches('^[a-z0-9_]+$')
+        && data.outcome is string
+        && (data.outcome == 'win' || data.outcome == 'loss')
+        && data.roundsFor is int && data.roundsFor >= 0 && data.roundsFor <= 5
+        && data.roundsAgainst is int && data.roundsAgainst >= 0 && data.roundsAgainst <= 5
+        && data.roomCode is string
+        && data.roomCode.size() >= 4
+        && data.roomCode.size() <= 10
+        && data.roomCode.matches('^[A-Z0-9]+$')
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // === 1. PUBLIC FIGHTER PROFILES (PII-FREE) ===
+    match /profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId)
+        && ((resource == null && isOwner(userId)) || (resource != null && existing().isPublic == true));
+      allow list: if isSignedIn() && existing().isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidFighterProfile(incoming(), userId)
+        && incoming().wins == 0
+        && incoming().losses == 0
+        && incoming().matchesPlayed == 0
+        && incoming().rating == 1000
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidFighterProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Edit profile nickname or main fighter
+          incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'favoriteFighterId', 'updatedAt'])
+          ||
+          // Action 2: Record one completed online match result (strictly bounded)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['wins', 'losses', 'matchesPlayed', 'rating', 'updatedAt'])
+            && incoming().matchesPlayed == existing().matchesPlayed + 1
+            && (
+              (incoming().wins == existing().wins + 1 && incoming().losses == existing().losses)
+              || (incoming().losses == existing().losses + 1 && incoming().wins == existing().wins)
+            )
+            && incoming().rating >= existing().rating - 40
+            && incoming().rating <= existing().rating + 40
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // === 2. PRIVATE ACCOUNTS (STRICT OWNER-ONLY PII ISOLATION) ===
+    match /accounts/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidPrivateAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidPrivateAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // === 3. ONLINE MATCH HISTORY (IMMUTABLE, ATOMIC WITH PROFILE UPDATE) ===
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && resource != null && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(matchId)
+        && isValidMatchRecord(incoming())
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.matchesPlayed
+           == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.matchesPlayed + 1
+        && (
+          (incoming().outcome == 'win'
+            && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.wins
+               == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.wins + 1)
+          ||
+          (incoming().outcome == 'loss'
+            && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.losses
+               == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.losses + 1)
+        );
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,207 @@
+{
+  "entities": {
+    "FighterProfile": {
+      "title": "FighterProfile",
+      "description": "Public online player profile and matchmaking stats (strictly PII-free).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "description": "Public in-game fighter nickname shown in online lobbies and leaderboard.",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "favoriteFighterId": {
+          "type": "string",
+          "description": "ID of the player's main fighter.",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total online match wins."
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Total online match losses."
+        },
+        "matchesPlayed": {
+          "type": "integer",
+          "description": "Total online matches completed (wins + losses)."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Online fighter matchmaking rating (starts at 1000)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Indicates the profile is visible on the online fighter leaderboard."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "handle",
+        "favoriteFighterId",
+        "wins",
+        "losses",
+        "matchesPlayed",
+        "rating",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateAccount": {
+      "title": "PrivateAccount",
+      "description": "Private owner-only account record isolating user PII such as email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address, isolated from public profiles.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest account sync."
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "OnlineMatchRecord": {
+      "title": "OnlineMatchRecord",
+      "description": "Immutable record of a completed online match linked atomically to the player's profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who recorded this match result.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerHandle": {
+          "type": "string",
+          "description": "Player handle at the time of the match.",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "opponentHandle": {
+          "type": "string",
+          "description": "Opponent handle at the time of the match.",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "playerFighterId": {
+          "type": "string",
+          "description": "Fighter ID played by the user.",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "opponentFighterId": {
+          "type": "string",
+          "description": "Fighter ID played by the opponent.",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "stageId": {
+          "type": "string",
+          "description": "Stage ID where the match took place.",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["win", "loss"],
+          "description": "Terminal outcome of the online match."
+        },
+        "roundsFor": {
+          "type": "integer",
+          "description": "Rounds won by the player."
+        },
+        "roundsAgainst": {
+          "type": "integer",
+          "description": "Rounds won by the opponent."
+        },
+        "roomCode": {
+          "type": "string",
+          "description": "Online lobby room code.",
+          "minLength": 4,
+          "maxLength": 10,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the match ended."
+        }
+      },
+      "required": [
+        "uid",
+        "playerHandle",
+        "opponentHandle",
+        "playerFighterId",
+        "opponentFighterId",
+        "stageId",
+        "outcome",
+        "roundsFor",
+        "roundsAgainst",
+        "roomCode",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/FighterProfile" },
+      "description": "Public PII-free fighter profiles and matchmaking ratings."
+    },
+    "/accounts/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateAccount" },
+      "description": "Owner-only private account metadata isolating email PII."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/OnlineMatchRecord" },
+      "description": "Immutable per-player online match history logs written atomically with profile stats."
+    }
+  }
+}

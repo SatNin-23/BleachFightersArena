@@ -1,0 +1,8 @@
+{
+  "firestore": {
+    "databaseId": "ai-studio-bleachfightersar-54c6019a-481e-43fc-bc43-363aa6a0a7af",
+    "rules": "firestore.rules",
+    "edition": "ENTERPRISE",
+    "dataAccessMode": "FIRESTORE_NATIVE"
+  }
+}
