@@ -2,6 +2,8 @@
 
 An unofficial, non-commercial 2D pixel-art fighting game in the browser inspired by *Bleach*, built with React, TypeScript, HTML5 Canvas, Express + WebSockets, and Firebase.
 
+**Play Online:** https://bleachfightersarena.ai.studio/
+
 ## Screenshots
 
 ### Title Screen
